@@ -1,0 +1,75 @@
+name: build-and-push
+
+# Builds each self-compiled image and pushes it to GitHub Container Registry
+# (ghcr.io/<owner>/<image>). One matrix job per image; fail-fast is off so one
+# image failing (e.g. an arm64 source build) does not abort the others.
+#
+# arm64 NOTE: open5gs / freeswitch / rtpengine are compiled from source and run
+# under QEMU emulation for linux/arm64 — slow, and rtpengine ships x86-64 asm.
+# If an arm64 build fails, set that image's `platforms:` to `linux/amd64` only.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: open5gs
+            version: "2.8.0"
+            platforms: linux/amd64,linux/arm64
+          - name: kamailio
+            version: "6.1.3"
+            platforms: linux/amd64,linux/arm64
+          - name: pyhss
+            version: "1.0.2"
+            platforms: linux/amd64,linux/arm64
+          - name: rtpengine
+            version: "mr26.0.1.13"
+            platforms: linux/amd64,linux/arm64
+          - name: freeswitch
+            version: "1.11.1"
+            platforms: linux/amd64,linux/arm64
+    name: ${{ matrix.name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Lowercase owner
+        id: owner
+        run: echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.name }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.name }}
+          platforms: ${{ matrix.platforms }}
+          push: true
+          provenance: false
+          tags: |
+            ghcr.io/${{ steps.owner.outputs.owner }}/${{ matrix.name }}:${{ matrix.version }}
+            ghcr.io/${{ steps.owner.outputs.owner }}/${{ matrix.name }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,scope=${{ matrix.name }},mode=max
