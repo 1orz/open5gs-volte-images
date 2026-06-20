@@ -40,7 +40,7 @@
 # -----------------------------------------------------------------------------
 # Stage 1: builder — compile open5gs from source + build the npm WebUI
 # -----------------------------------------------------------------------------
-FROM debian:bookworm-slim AS builder
+FROM debian:trixie-slim AS builder
 
 ARG OPEN5GS_VERSION=v2.8.0
 ARG NODE_MAJOR=20
@@ -103,7 +103,7 @@ RUN find /open5gs/install/bin -type f -exec strip --strip-unneeded {} + 2>/dev/n
 # -----------------------------------------------------------------------------
 # Stage 2: runtime — only the runtime shared libs + install + webui + db tools
 # -----------------------------------------------------------------------------
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 ARG NODE_MAJOR=20
 ENV DEBIAN_FRONTEND=noninteractive
@@ -125,7 +125,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libsctp1 libgnutls30 libgcrypt20 libssl3 libidn12 \
         libmongoc-1.0-0 libbson-1.0-0 libyaml-0-2 \
         libmicrohttpd12 libcurl3-gnutls libnghttp2-14 \
-        libtins4.0 libtalloc2 libpcap0.8 \
+        libtins4.5 libtalloc2 libpcap0.8 \
         libstdc++6 \
         iproute2 iptables \
         iputils-ping net-tools tcpdump traceroute iperf3 \

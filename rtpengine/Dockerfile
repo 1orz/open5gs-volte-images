@@ -16,13 +16,14 @@
 # (see README). The mounted rtpengine_init.sh runs with TABLE=0 and does NOT pass
 # --no-fallback by default, so the fallback path is taken cleanly.
 #
-# Base: alpine:3.21 (musl). The one historical blocker for Alpine — libjwt — is a
+# Base: alpine:3.24 (musl). The one historical blocker for Alpine — libjwt — is a
 # non-issue here: rtpengine's lib/oauth.c uses the libjwt 1.x/2.x API (jwt_new,
-# jwt_add_grant, jwt_encode_str), which libjwt 3.x removed. Alpine 3.21 ships
-# libjwt 1.17.2 (1.x) as libjwt-dev, providing exactly that API. Every other dep
-# (ffmpeg 6.1, glib, pcre2, hiredis, json-glib, libwebsockets 4.3, mosquitto 2.0,
-# spandsp, liburing 2.8, libmnl, libnftnl, iptables/libiptc) is in the 3.21 main or
-# community repos. No Debian fallback needed.
+# jwt_add_grant, jwt_encode_str), which libjwt 3.x removed. Alpine 3.24's default
+# libjwt-dev is now 3.x (incompatible), but 3.24 also ships libjwt2 (2.1.3) as
+# libjwt2-dev — verified to still export jwt_new/jwt_add_grant/jwt_encode_str — so
+# we depend on libjwt2-dev / libjwt2 instead. Every other dep (ffmpeg, glib, pcre2,
+# hiredis, json-glib, libwebsockets, mosquitto, spandsp, liburing, libmnl, libnftnl,
+# iptables/libiptc) is in the 3.24 main or community repos. No Debian fallback needed.
 #
 # Build:  docker build -t open5gs_rtpengine docker-image/rtpengine
 # =============================================================================
@@ -30,17 +31,18 @@
 # -----------------------------------------------------------------------------
 # Stage 1: builder — compile the userspace rtpengine daemon
 # -----------------------------------------------------------------------------
-FROM alpine:3.21 AS builder
+FROM alpine:3.24 AS builder
 
 ARG RTPENGINE_VERSION=mr26.0.1.13
 
 # Build toolchain + all daemon build dependencies (development headers).
 # - transcoding (kept ON, valuable for VoLTE AMR<->other): ffmpeg-dev pulls
 #   libavcodec/format/util/swresample/filter; plus spandsp-dev, opus-dev.
-# - libjwt-dev = 1.17.2 (1.x API) on 3.21 — the API lib/oauth.c expects.
+# - libjwt2-dev = 2.1.3 (1.x/2.x API) on 3.24 — the API lib/oauth.c expects
+#   (the default libjwt-dev on 3.24 is 3.x, which dropped that API).
 # - iptables-dev provides the static libiptc/libxtables the daemon links against
 #   (userspace control of the — here unused — kernel table); libmnl/libnftnl too.
-# community repo (ffmpeg-dev, json-glib-dev, liburing-dev, libjwt-dev) is enabled
+# community repo (ffmpeg-dev, json-glib-dev, liburing-dev, libjwt2-dev) is enabled
 # by default in the official alpine images via /etc/apk/repositories.
 RUN apk add --no-cache \
         git build-base linux-headers bash perl \
@@ -49,7 +51,7 @@ RUN apk add --no-cache \
         libcurl curl-dev libevent-dev libpcap-dev ncurses-dev \
         json-glib-dev libwebsockets-dev mosquitto-dev spandsp-dev opus-dev \
         ffmpeg-dev \
-        libjwt-dev mariadb-dev \
+        libjwt2-dev mariadb-dev \
         liburing-dev libmnl-dev libnftnl-dev iptables-dev xz-dev
 
 WORKDIR /usr/src
@@ -74,7 +76,7 @@ RUN git clone --depth 1 -b ${RTPENGINE_VERSION} https://github.com/sipwise/rtpen
 # -----------------------------------------------------------------------------
 # Stage 2: runtime — slim image with only the shared libs the daemon needs
 # -----------------------------------------------------------------------------
-FROM alpine:3.21
+FROM alpine:3.24
 
 # Runtime shared libraries matching the build deps above, plus the network tools
 # the mounted rtpengine_init.sh shells out to:
@@ -90,7 +92,7 @@ RUN apk add --no-cache \
         json-glib libwebsockets mosquitto-libs spandsp opus \
         ffmpeg-libavcodec ffmpeg-libavformat ffmpeg-libavutil \
         ffmpeg-libswresample ffmpeg-libavfilter \
-        libjwt mariadb-connector-c \
+        libjwt2 mariadb-connector-c \
         liburing libmnl libnftnl
 
 COPY --from=builder /usr/local/bin/rtpengine /usr/local/bin/rtpengine

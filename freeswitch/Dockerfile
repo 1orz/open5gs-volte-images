@@ -18,7 +18,7 @@
 # -----------------------------------------------------------------------------
 # Stage 1: builder — compile the dep chain + FreeSWITCH + mod_audio_stream
 # -----------------------------------------------------------------------------
-FROM debian:bookworm-slim AS builder
+FROM debian:trixie-slim AS builder
 
 ARG FS_VERSION=v1.11.1
 ENV DEBIAN_FRONTEND=noninteractive
@@ -94,7 +94,7 @@ RUN find /usr/local/freeswitch /usr/local/lib -type f \( -name '*.so' -o -name '
 # -----------------------------------------------------------------------------
 # Stage 2: runtime — slim image with only the shared libs FreeSWITCH needs
 # -----------------------------------------------------------------------------
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV FS_HOME=/usr/local/freeswitch
@@ -106,8 +106,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libssl3 libsqlite3-0 libcurl4 libldns3 \
         libspeexdsp1 libspeex1 libedit2 libtiff6 libopus0 \
         liblua5.2-0 libpq5 libsndfile1 libpcre2-8-0 \
-        libavformat59 libswscale6 libavcodec59 libavutil57 \
-        zlib1g libjpeg62-turbo libevent-2.1-7 libevent-pthreads-2.1-7 libuuid1 libvpx7 \
+        libavformat61 libswscale8 libavcodec61 libavutil59 \
+        zlib1g libjpeg62-turbo libevent-2.1-7 libevent-pthreads-2.1-7 libuuid1 libvpx9 \
         libopencore-amrnb0 libopencore-amrwb0 libvo-amrwbenc0 \
     && rm -rf /var/lib/apt/lists/*
 
