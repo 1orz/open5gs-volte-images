@@ -9,13 +9,17 @@ repo onto `debian:bookworm`) with a from-source build at a pinned stable tag.
 
 | Item | Value |
 |------|-------|
-| rtpengine | **mr13.5.1.16** (latest stable / "Latest"-tagged release as of 2026-06) |
-| Base image | **alpine:3.21** (musl) |
+| rtpengine | **mr26.1.1.9** (head of the current train, tagged 2026-07-31) |
+| Base image | **alpine:3.24** (musl) |
 | Build | userspace daemon only, transcoding ON, in-kernel module skipped |
 
-> Note: `mr26.x` tags exist on the releases page but are a development/pre-release
-> line; `mr13.5.1.16` is the tag GitHub marks as "Latest" (stable). Bump
-> `RTPENGINE_VERSION` to retarget.
+> Note on Sipwise versioning: several release trains are maintained in parallel
+> and tagged on the same day — as of 2026-08-02 that is `mr13.5.1.24` (LTS),
+> `mr14.1.1.20`, `mr26.0.1.21` (maintenance) and `mr26.1.1.9` (head). GitHub's
+> "Latest release" badge lands on whichever was pushed last, so it is *not* a
+> reliable signal — it currently points at the mr13 LTS tag. We track the head
+> train. Bump `RTPENGINE_VERSION` to retarget; CI passes it via `--build-arg`
+> from `.github/workflows/build-images.yml`, so bump the matrix `ref` there too.
 
 ## Base choice: Alpine — and why it works
 
@@ -124,7 +128,7 @@ docker build -t open5gs_rtpengine docker-image/rtpengine
 Retarget the version:
 
 ```bash
-docker build --build-arg RTPENGINE_VERSION=mr13.5.1.16 \
+docker build --build-arg RTPENGINE_VERSION=mr26.1.1.9 \
     -t open5gs_rtpengine docker-image/rtpengine
 ```
 

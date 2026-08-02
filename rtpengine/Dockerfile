@@ -33,7 +33,11 @@
 # -----------------------------------------------------------------------------
 FROM alpine:3.24 AS builder
 
-ARG RTPENGINE_VERSION=mr26.0.1.13
+# Sipwise keeps several release trains alive in parallel (mr13.5.x LTS, mr14.1.x,
+# mr26.0.x, mr26.1.x) and tags them all on the same day, so "latest release" on
+# GitHub is misleading. mr26.1.x is the current head; mr26.0.x is its maintenance
+# branch. 2026-08-02: mr26.1.1.9 is the newest tag on the head train.
+ARG RTPENGINE_VERSION=mr26.1.1.9
 
 # Build toolchain + all daemon build dependencies (development headers).
 # - transcoding (kept ON, valuable for VoLTE AMR<->other): ffmpeg-dev pulls

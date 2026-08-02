@@ -23,21 +23,37 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # `version` = the image tag we publish. `arg`/`ref` = the Dockerfile build
+        # arg and the upstream git tag it is set to. These used to drift: the build
+        # passed no --build-arg, so `version` only *named* the tag while the actual
+        # source came from the Dockerfile ARG default. Bumping the matrix alone
+        # silently republished an unchanged image under a new version. The
+        # `build-args:` block below now makes `ref` authoritative for both.
         include:
           - name: open5gs
             version: "2.8.0"
+            arg: OPEN5GS_VERSION
+            ref: "v2.8.0"
             platforms: linux/amd64,linux/arm64
           - name: kamailio
             version: "6.1.3"
+            arg: KAMAILIO_VERSION
+            ref: "6.1.3"
             platforms: linux/amd64,linux/arm64
           - name: pyhss
             version: "1.0.2"
+            arg: PYHSS_VERSION
+            ref: "1.0.2"
             platforms: linux/amd64,linux/arm64
           - name: rtpengine
-            version: "mr26.0.1.13"
+            version: "mr26.1.1.9"
+            arg: RTPENGINE_VERSION
+            ref: "mr26.1.1.9"
             platforms: linux/amd64,linux/arm64
           - name: freeswitch
             version: "1.11.1"
+            arg: FS_VERSION
+            ref: "v1.11.1"
             platforms: linux/amd64,linux/arm64
     name: ${{ matrix.name }}
     steps:
@@ -66,6 +82,8 @@ jobs:
         with:
           context: ./${{ matrix.name }}
           platforms: ${{ matrix.platforms }}
+          build-args: |
+            ${{ matrix.arg }}=${{ matrix.ref }}
           push: true
           provenance: false
           tags: |
